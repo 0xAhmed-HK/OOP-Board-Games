@@ -4,14 +4,15 @@
             "type": "cppbuild",
             "label": "C/C++: g++.exe build active file",
            "command": "C:\\Users\\DELL\\Downloads\\winlibs-x86_64-posix-seh-gcc-14.2.0-llvm-19.1.7-mingw-w64msvcrt-12.0.0-r3 (2)\\mingw64\\bin\\g++.exe",
-          "args": [
+     "args": [
     "-fdiagnostics-color=always",
     "-g",
     "-std=c++17",
-    "${workspaceFolder}\\main.cpp",
-    "${workspaceFolder}\\XO_Game.cpp",
+    "${workspaceFolder}/main.cpp",
+    "${workspaceFolder}/XO_Game.cpp",
+    "${workspaceFolder}/Numerical_Game.cpp",
     "-o",
-    "${workspaceFolder}\\main.exe"
+    "${workspaceFolder}/main.exe"
 ],
             "options": {
                 "cwd": "${fileDirname}"
