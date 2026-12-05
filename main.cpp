@@ -2,6 +2,7 @@
 #include "XO_Game.h"
 #include "Numerical_Game.h"
 #include <memory>
+#include "Infinity_Game.h"
 #include <limits>
 #include <iostream>
 
@@ -26,15 +27,27 @@ void play_numerical()
     game.run();
 }
 
+// Infinity Tic-Tac-Toe Game//
+void play_infinity()
+{
+    auto ui = std::make_shared<bgf::InfinityUI>();
+    auto board = std::make_shared<bgf::InfinityBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 int main()
 {
     while (true)
     {
-        std::cout << "\n==============================\n"
-                  << "   FCAI Board Games Menu\n"
-                  << "==============================\n"
+        std::cout << "\n====================================\n"
+                  << "      FCAI Board Games Menu\n"
+                  << "====================================\n"
                   << "1. Classic X-O (3x3)\n"
                   << "2. Numerical Tic-Tac-Toe\n"
+                  << "3. Infinity Tic-Tac-Toe\n"
                   << "0. Exit\n"
                   << "Choose a game: ";
 
@@ -56,6 +69,9 @@ int main()
             break;
         case 2:
             play_numerical();
+            break;
+        case 3:
+            play_infinity();
             break;
         default:
             std::cout << "Invalid choice. Try again.\n";
