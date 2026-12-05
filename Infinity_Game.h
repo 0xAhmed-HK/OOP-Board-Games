@@ -1,32 +1,36 @@
 #pragma once
+
 #include "BoardGame_Framework.h"
+#include <array>
 #include <deque>
+#include <memory>
+#include <optional>
+#include <string>
 #include <utility>
+#include <vector>
 
-namespace bgf {
-
-class InfinityBoard : public Board<char> {
+class InfinityBoard : public bgf::Board<char> {
 private:
-    char blank_symbol = '.';
-    std::deque<std::pair<int, int>> move_history;
+    char blank;
+    std::deque<std::pair<int, int>> move_order;
 
-    void remove_oldest_move();
-    bool three_in_a_row(char sym) const;
+    bool check_three_in_line(char sym) const;
 
 public:
-    InfinityBoard();
+    InfinityBoard(char blank_char = '.');
 
-    bool update_board(Move<char>* move) override;
-    bool is_win(Player<char>* player) override;
-    bool is_lose(Player<char>* player) override;
-    bool is_draw(Player<char>* player) override;
-    bool game_is_over(Player<char>* player) override;
+    bool update_board(const bgf::Move<char>& move) override;
+    bool is_win(const bgf::Player<char>& player) const override;
+    bool is_draw(const bgf::Player<char>& player) const override;
+    std::vector<bgf::Move<char>> get_valid_moves(char symbol) const override;
 };
 
-class InfinityUI : public ConsoleUI<char> {
+class InfinityUI : public bgf::ConsoleUI<char> {
 public:
     InfinityUI();
-    Move<char>* get_move(Player<char>* player) override;
+
+    std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
+    std::optional<bgf::Move<char>> get_human_move(const bgf::Player<char>& player) override;
 };
 
-} 
+void play_infinity();
