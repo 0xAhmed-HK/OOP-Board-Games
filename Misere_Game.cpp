@@ -1,59 +1,60 @@
-#include "BoardGame_Framework.h"
+
 #include "Misere_Game.h"
+#include <algorithm>
 #include <iostream>
 #include <limits>
 
-bool MisereBoard::has_three_in_a_row(char sym) const {
-    if (sym == blank_char) return false;
-
-    for (int i = 0; i < 3; ++i) {
-        if (board[i][0] == sym && board[i][1] == sym && board[i][2] == sym) return true;
-        if (board[0][i] == sym && board[1][i] == sym && board[2][i] == sym) return true;
-    }
-
-    if (board[0][0] == sym && board[1][1] == sym && board[2][2] == sym) return true;
-    if (board[0][2] == sym && board[1][1] == sym && board[2][0] == sym) return true;
-
-    return false;
+MisereBoard::MisereBoard()
+    : bgf::Board<char>(3, 3, BLANK) {
 }
 
-MisereBoard::MisereBoard() : bgf::Board<char>(3, 3, ' ') {}
-
 bool MisereBoard::update_board(const bgf::Move<char>& move) {
-    int r = move.get_x();
-    int c = move.get_y();
+    int x = move.get_x();
+    int y = move.get_y();
     char sym = move.get_symbol();
 
-    if (!in_bounds(r, c)) return false;
-    if (board[r][c] != blank_char) return false;
-    if (sym != 'X' && sym != 'O') return false;
+    if (!in_bounds(x, y) || board[x][y] != BLANK) {
+        return false;
+    }
 
-    board[r][c] = sym;
+    board[x][y] = sym;
     ++n_moves;
     return true;
 }
 
-bool MisereBoard::is_win(const bgf::Player<char>&) const {
-    return false;
+bool MisereBoard::undo_move(const bgf::Move<char>& move) {
+    int x = move.get_x();
+    int y = move.get_y();
+
+    if (!in_bounds(x, y) || board[x][y] == BLANK) {
+        return false;
+    }
+
+    board[x][y] = BLANK;
+    --n_moves;
+    return true;
 }
 
 bool MisereBoard::is_lose(const bgf::Player<char>& player) const {
-    return has_three_in_a_row(player.get_symbol());
+    char s = player.get_symbol();
+
+    for (int i = 0; i < 3; ++i) {
+        if ((board[i][0] == s && board[i][1] == s && board[i][2] == s) ||
+            (board[0][i] == s && board[1][i] == s && board[2][i] == s)) {
+            return true;
+        }
+    }
+
+    return (board[0][0] == s && board[1][1] == s && board[2][2] == s) ||
+           (board[0][2] == s && board[1][1] == s && board[2][0] == s);
 }
 
 bool MisereBoard::is_draw(const bgf::Player<char>& player) const {
-    if (n_moves < 9) return false;
-    return !has_three_in_a_row('X') && !has_three_in_a_row('O') && !is_lose(player);
+    return n_moves == 9 && !is_lose(player);
 }
 
-bool MisereBoard::undo_move(const bgf::Move<char>& move) {
-    int r = move.get_x();
-    int c = move.get_y();
-    if (!in_bounds(r, c) || board[r][c] == blank_char) return false;
-
-    board[r][c] = blank_char;
-    --n_moves;
-    return true;
+bool MisereBoard::is_win(const bgf::Player<char>& player) const {
+    return false;
 }
 
 std::unique_ptr<bgf::Board<char>> MisereBoard::clone() const {
@@ -62,43 +63,99 @@ std::unique_ptr<bgf::Board<char>> MisereBoard::clone() const {
 
 std::vector<bgf::Move<char>> MisereBoard::get_valid_moves(char symbol) const {
     std::vector<bgf::Move<char>> moves;
-    for (int r = 0; r < rows; ++r) {
-        for (int c = 0; c < columns; ++c) {
-            if (board[r][c] == blank_char) {
-                moves.emplace_back(r, c, symbol);
+    moves.reserve(9 - n_moves);
+
+    for (int i = 0; i < rows; ++i) {
+        for (int j = 0; j < columns; ++j) {
+            if (board[i][j] == BLANK) {
+                moves.emplace_back(i, j, symbol);
             }
         }
     }
+
     return moves;
 }
 
-MisereUI::MisereUI() : bgf::ConsoleUI<char>(3) {}
-
-std::array<std::shared_ptr<bgf::Player<char>>, 2> MisereUI::setup_players() {
-    std::string n1 = prompt_player_name("Player 1 (X)");
-    bgf::PlayerType t1 = prompt_player_type("Player 1 (X)");
-
-    std::string n2 = prompt_player_name("Player 2 (O)");
-    bgf::PlayerType t2 = prompt_player_type("Player 2 (O)");
-
-    auto make_p = [](const std::string& name, char sym, bgf::PlayerType type) -> std::shared_ptr<bgf::Player<char>> {
-        if (type == bgf::PlayerType::RANDOM) {
-            return std::make_shared<bgf::RandomPlayer<char>>(name, sym);
-        }
-        return std::make_shared<bgf::Player<char>>(name, sym, type);
-    };
-
-    return { make_p(n1, 'X', t1), make_p(n2, 'O', t2) };
+MisereMinimaxPlayer::MisereMinimaxPlayer(std::string name, char symbol)
+    : bgf::Player<char>(name, symbol, bgf::PlayerType::AI) {
 }
 
-std::optional<bgf::Move<char>> MisereUI::get_human_move(const bgf::Player<char>& player) {
-    int r = -1, c = -1;
-    std::cout << player.get_name() << " (" << player.get_symbol()
-              << ") - enter row and col [0..2]: ";
-    if (!(std::cin >> r >> c)) {
+int MisereMinimaxPlayer::minimax(MisereBoard& board, bool my_turn) const {
+    char other = (symbol == 'X') ? 'O' : 'X';
+    bgf::Player<char> opponent("", other, bgf::PlayerType::HUMAN);
+
+    if (board.is_lose(*this)) return -1;
+    if (board.is_lose(opponent)) return 1;
+    if (board.is_draw(*this)) return 0;
+
+    int best = my_turn ? -2 : 2;
+    for (const auto& move : board.get_valid_moves(my_turn ? symbol : other)) {
+        board.update_board(move);
+        int value = minimax(board, !my_turn);
+        board.undo_move(move);
+
+        if (my_turn ? value > best : value < best) best = value;
+    }
+
+    return best;
+}
+
+std::optional<bgf::Move<char>> MisereMinimaxPlayer::choose_move() {
+    MisereBoard copy = *static_cast<const MisereBoard*>(boardPtr);
+
+    std::optional<bgf::Move<char>> best_move;
+    int best = -2;
+
+    for (const auto& move : copy.get_valid_moves(symbol)) {
+        copy.update_board(move);
+        int value = minimax(copy, false);
+        copy.undo_move(move);
+
+        if (value > best) {
+            best = value;
+            best_move = move;
+        }
+    }
+
+    return best_move;
+}
+
+MisereConsoleUI::MisereConsoleUI()
+    : bgf::ConsoleUI<char>(3) {
+}
+
+std::array<std::shared_ptr<bgf::Player<char>>, 2> MisereConsoleUI::setup_players() {
+    auto create_player = [this](const std::string& label, char symbol) -> std::shared_ptr<bgf::Player<char>> {
+        std::string name = prompt_player_name(label);
+        bgf::PlayerType type = prompt_player_type(label);
+
+        switch (type) {
+            case bgf::PlayerType::RANDOM:
+                return std::make_shared<bgf::RandomPlayer<char>>(name, symbol);
+            case bgf::PlayerType::AI:
+                return std::make_shared<MisereMinimaxPlayer>(name, symbol);
+            case bgf::PlayerType::HUMAN:
+            default:
+                return std::make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);
+        }
+    };
+
+    return {
+        create_player("Player X", 'X'),
+        create_player("Player O", 'O')
+    };
+}
+
+std::optional<bgf::Move<char>> MisereConsoleUI::get_human_move(const bgf::Player<char>& player) {
+    int x, y;
+    std::cout << "\n" << player.get_name() << " (" << player.get_symbol()
+              << "), enter x and y (0 to 2): ";
+
+    while (!(std::cin >> x >> y) || x < 0 || x > 2 || y < 0 || y > 2) {
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-        return std::nullopt;
+        std::cout << "Invalid input. Please enter two numbers between 0 and 2: ";
     }
-    return bgf::Move<char>(r, c, player.get_symbol());
+
+    return bgf::Move<char>(x, y, player.get_symbol());
 }
