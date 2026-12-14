@@ -4,6 +4,7 @@
 #include "SUS_Game.h"
 #include "FourInARow_Game.h"
 #include "Infinity_Game.h"
+#include "Memory_Game.h"
 
 #include <memory>
 #include <limits>
@@ -56,6 +57,17 @@ void play_four_in_a_row()
     game.run();
 }
 
+// Memory Tic-Tac-Toe Game
+void play_memory()
+{
+    auto ui = std::make_shared<MemoryConsoleUI>();
+    auto board = std::make_shared<MemoryBoard>();
+
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
 int main()
 {
     while (true)
@@ -68,6 +80,7 @@ int main()
                   << "3. Infinity Tic-Tac-Toe\n"
                   << "4. SUS Game\n"
                   << "5. Four-in-a-Row\n"
+                  << "6. Memory Tic-Tac-Toe\n"
                   << "0. Exit\n"
                   << "Choose a game: ";
 
@@ -104,6 +117,10 @@ int main()
 
         case 5:
             play_four_in_a_row();
+            break;
+
+        case 6:
+            play_memory();
             break;
 
         default:
