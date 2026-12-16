@@ -1,0 +1,24 @@
+CAIRO UNIVERSITY - Faculty of Computers and Artificial Intelligence
+CS213: Object Oriented Programming - First Semester 2026-2027
+Assignment 3 (Version 6.0) - Part 2
+Course Instructor: Dr. Mohammad El-Ramly
+Sections: 19, 20, 35 & 36
+TA: Mahitab
+
+TEAM LEADER
+Name : Caroline Sherif Ashri
+ID   : 20250478
+Phone: 01214359036
+Email: 20250478@stud.fci-cu.edu.eg
+
+TEAM MEMBERS
+1. Ahmed Mohamed Ashour
+   ID: 20250055 | Section: 19 & 20 | Email: 20250055@stud.fci-cu.edu.eg
+2. Caroline Sherif Ashri (Team Leader)
+   ID: 20250478 | Section: 19 & 20 | Email: 20250478@stud.fci-cu.edu.eg
+3. Ruwaida Mohamed Ahmed
+   ID: 20253022 | Section: 35 & 36 | Email: 20253022@stud.fci-cu.edu.eg
+4. Yara Tawfiq Ghanem
+   ID: 20253033 | Section: 35 & 36 | Email: 20253033@stud.fci-cu.edu.eg
+
+SUBMISSION DATE: 17/12/2026
